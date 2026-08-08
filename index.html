@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>GlucoDose — Bolus Calculator</title>
+<meta name="theme-color" content="#0a0e1a" />
+<meta name="description" content="Bolus dose calculator and log for insulin pen + CGM users" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GlucoDose" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="ambient"></div>
+<div class="app">
+
+  <div class="topnav">
+    <div>
+      <h1 id="navTitle">Bolus</h1>
+      <div class="sub" id="navSub">Calculate your mealtime dose</div>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ============ CALCULATOR SCREEN ============ -->
+    <section class="screen active" id="screen-calc">
+
+      <div id="iobBanner" class="iob-banner" style="display:none;"></div>
+
+      <div class="glass dose-hero">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 216 216">
+            <circle class="ring-track" cx="108" cy="108" r="94"></circle>
+            <circle class="ring-seg ring-carb" id="ringCarb" cx="108" cy="108" r="94" stroke-dasharray="0 590"></circle>
+            <circle class="ring-seg ring-corr" id="ringCorr" cx="108" cy="108" r="94" stroke-dasharray="0 590"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="dose-value num" id="doseValue">0.0</div>
+            <div class="dose-unit">units to inject</div>
+          </div>
+        </div>
+        <div class="dose-breakdown">
+          <span class="chip"><span class="dot" style="background:var(--accent-carb)"></span>Carb <span class="num" id="chipCarb">0.0u</span></span>
+          <span class="chip"><span class="dot" style="background:var(--accent-corr)"></span>Correction <span class="num" id="chipCorr">0.0u</span></span>
+          <span class="chip">IOB <span class="num" id="chipIob">0.0u</span></span>
+        </div>
+        <div class="dose-note" id="doseNote">Enter your blood glucose and carbs below.</div>
+      </div>
+
+      <div class="glass field-group">
+        <div class="field">
+          <label for="bgInput">Blood glucose</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.1" id="bgInput" placeholder="0.0" />
+            <span class="unit-tag">mmol/L</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="carbInput">Carbohydrates</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="1" id="carbInput" placeholder="0" />
+            <span class="unit-tag">grams</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="mealSelect">Meal / label</label>
+          <div class="field-row">
+            <select id="mealSelect">
+              <option>Breakfast</option>
+              <option>Lunch</option>
+              <option>Dinner</option>
+              <option>Snack</option>
+              <option>Correction only</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="clearBtn">Clear</button>
+        <button class="btn btn-primary" id="logBtn">Log this dose</button>
+      </div>
+
+      <div class="disclaimer">
+        GlucoDose performs the arithmetic using the ratios and targets you set. It is not medical advice — always confirm doses against your prescribed plan, and consult your diabetes care team before changing any settings.
+      </div>
+    </section>
+
+    <!-- ============ HISTORY SCREEN ============ -->
+    <section class="screen" id="screen-history">
+
+      <div class="range-toggle" id="rangeToggle">
+        <button data-range="7" class="active">7 days</button>
+        <button data-range="30">30 days</button>
+        <button data-range="all">All</button>
+      </div>
+
+      <div class="stat-row" id="statRow"></div>
+
+      <div class="glass" style="padding-top:2px;">
+        <div class="card-title">Entries</div>
+        <div id="logList"></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS SCREEN ============ -->
+    <section class="screen" id="screen-settings">
+
+      <div class="section-title">Basal insulin</div>
+      <div class="glass field-group">
+        <div class="field">
+          <label for="basalDose">Daily basal dose</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.5" id="basalDose" placeholder="0" />
+            <span class="unit-tag">units</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="basalName">Insulin name</label>
+          <div class="field-row">
+            <input type="text" id="basalName" placeholder="e.g. Basaglar" />
+          </div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-ghost" id="logBasalBtn">Log today's basal dose</button>
+      </div>
+
+      <div class="section-title">Bolus settings</div>
+      <div class="glass field-group">
+        <div class="field">
+          <label for="icrInput">Carb ratio (ICR)</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.5" id="icrInput" placeholder="0" />
+            <span class="unit-tag">g carb / 1 unit</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="isfInput">Correction factor (ISF)</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.1" id="isfInput" placeholder="0" />
+            <span class="unit-tag">mmol/L drop per 1 unit</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="targetInput">Target blood glucose</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.1" id="targetInput" placeholder="0.0" />
+            <span class="unit-tag">mmol/L</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="diaInput">Duration of insulin action (DIA)</label>
+          <div class="field-row">
+            <input type="number" inputmode="decimal" step="0.5" id="diaInput" placeholder="4" />
+            <span class="unit-tag">hours</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rapidName">Rapid-acting insulin name</label>
+          <div class="field-row">
+            <input type="text" id="rapidName" placeholder="e.g. Novorapid" />
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Data</div>
+      <div class="glass field-group">
+        <div class="field" style="border:none; padding-bottom:6px;">
+          <button class="btn btn-ghost" id="exportBtn">Export log as CSV</button>
+        </div>
+        <div class="field" style="border:none; padding-top:0;">
+          <button class="btn btn-ghost btn-danger-text" id="resetBtn">Clear all data</button>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        These values should match the plan given to you by your doctor or diabetes educator. GlucoDose does not adjust them on its own and does not diagnose or treat any condition.
+      </div>
+    </section>
+
+  </main>
+
+  <div class="tabbar">
+    <div class="tabbar-inner">
+      <button class="tab active" data-screen="calc"><span class="tab-icon">💉</span>Bolus</button>
+      <button class="tab" data-screen="history"><span class="tab-icon">📋</span>History</button>
+      <button class="tab" data-screen="settings"><span class="tab-icon">⚙️</span>Settings</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
